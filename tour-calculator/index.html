@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Интерактивный финансовый калькулятор тура на условных данных">
+  <title>Калькулятор экономики тура · демо</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18322c;
+      --muted: #61716b;
+      --paper: #f6f2e9;
+      --card: #fffdf7;
+      --line: #d9d7cb;
+      --forest: #123f36;
+      --forest-2: #1d5a4c;
+      --sun: #e5a547;
+      --sun-soft: #f8e5c4;
+      --coral: #bf6148;
+      --ok: #2f795e;
+      --shadow: 0 18px 50px rgba(24, 50, 44, .10);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 82% 0%, rgba(229,165,71,.17), transparent 24rem),
+        var(--paper);
+      color: var(--ink);
+      font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    a { color: var(--forest-2); text-underline-offset: 3px; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    .hero { padding: 34px 0 28px; }
+    .hero-row { display: grid; grid-template-columns: 1.3fr .7fr; gap: 24px; align-items: stretch; }
+    .eyebrow { margin: 0 0 12px; color: var(--coral); font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.4rem, 6vw, 4.8rem); font-weight: 500; line-height: .98; letter-spacing: -.045em; }
+    .lead { max-width: 720px; margin: 20px 0 0; color: var(--muted); font-size: 1.08rem; }
+    .hero-note { display: flex; flex-direction: column; justify-content: space-between; min-height: 230px; padding: 24px; overflow: hidden; background: var(--forest); color: white; border-radius: var(--radius); box-shadow: var(--shadow); position: relative; }
+    .hero-note::after { content: ""; position: absolute; width: 190px; height: 190px; right: -58px; bottom: -78px; border: 32px solid rgba(229,165,71,.32); border-radius: 50%; }
+    .hero-note strong { display: block; max-width: 310px; font-family: Georgia, serif; font-size: 1.65rem; font-weight: 500; line-height: 1.12; }
+    .hero-note span { position: relative; z-index: 1; color: #d8e5df; font-size: .9rem; }
+    .notice { display: flex; gap: 12px; margin: 20px 0 0; padding: 15px 18px; background: var(--sun-soft); border: 1px solid #efcb8f; border-radius: 14px; color: #704a18; }
+    .notice b { flex: 0 0 auto; }
+    .tabs { display: flex; gap: 8px; margin: 8px 0 24px; overflow-x: auto; scrollbar-width: thin; }
+    .tabs a { padding: 10px 14px; white-space: nowrap; color: var(--ink); text-decoration: none; background: rgba(255,255,255,.56); border: 1px solid var(--line); border-radius: 999px; font-weight: 700; font-size: .9rem; }
+    .calculator { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr); gap: 22px; align-items: start; }
+    .panel { background: var(--card); border: 1px solid rgba(24,50,44,.10); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .form-panel { padding: 26px; }
+    .result-panel { position: sticky; top: 16px; overflow: hidden; }
+    .panel-title { display: flex; justify-content: space-between; gap: 16px; align-items: end; margin-bottom: 18px; }
+    h2, h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 500; line-height: 1.12; }
+    h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); }
+    h3 { font-size: 1.35rem; }
+    .panel-title p, .section-head p { margin: 5px 0 0; color: var(--muted); }
+    fieldset { margin: 0 0 24px; padding: 0; border: 0; }
+    legend { width: 100%; margin-bottom: 12px; padding: 0 0 8px; border-bottom: 1px solid var(--line); font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: .88rem; font-weight: 700; }
+    input, select { width: 100%; min-height: 46px; padding: 10px 12px; color: var(--ink); background: white; border: 1px solid #c9cec7; border-radius: 11px; outline: none; }
+    input:focus, select:focus { border-color: var(--forest-2); box-shadow: 0 0 0 3px rgba(29,90,76,.14); }
+    .suffix { position: relative; }
+    .suffix input { padding-right: 38px; }
+    .suffix span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 800; pointer-events: none; }
+    .checks { display: grid; gap: 10px; margin-top: 14px; }
+    .check { display: flex; grid-template-columns: none; gap: 10px; align-items: flex-start; padding: 12px; color: var(--ink); background: #f7f8f3; border: 1px solid var(--line); border-radius: 12px; font-size: .94rem; }
+    .check input { width: 19px; min-height: 19px; margin: 2px 0 0; accent-color: var(--forest-2); }
+    .check small { display: block; color: var(--muted); font-weight: 500; }
+    details { margin-top: 4px; background: #f7f8f3; border: 1px solid var(--line); border-radius: 14px; }
+    summary { padding: 14px 16px; cursor: pointer; font-weight: 800; }
+    .tariffs { padding: 4px 16px 16px; }
+    .tariffs .grid { margin-top: 12px; }
+    .demo-stamp { display: inline-flex; gap: 7px; align-items: center; padding: 6px 10px; color: #7f421e; background: #f9dfce; border-radius: 999px; font-size: .77rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
+    .demo-stamp::before { content: ""; width: 7px; height: 7px; background: var(--coral); border-radius: 50%; }
+    .result-top { padding: 26px; background: var(--forest); color: white; }
+    .result-top .meta { display: flex; justify-content: space-between; gap: 12px; color: #cae0d7; font-size: .86rem; }
+    .big-price { margin: 18px 0 4px; font-family: Georgia, serif; font-size: clamp(2.5rem, 5vw, 4.3rem); line-height: 1; letter-spacing: -.04em; }
+    .per-person { color: #cae0d7; }
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 24px; }
+    .kpi { padding: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 13px; }
+    .kpi span { display: block; color: #bcd1c8; font-size: .77rem; }
+    .kpi strong { display: block; margin-top: 2px; font-size: 1.05rem; }
+    .result-body { padding: 22px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    button { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 11px; cursor: pointer; font-weight: 800; }
+    button.primary { color: white; background: var(--forest-2); }
+    button.secondary { color: var(--forest); background: #e9eee9; }
+    button:hover { filter: brightness(.98); transform: translateY(-1px); }
+    .breakdown { width: 100%; border-collapse: collapse; font-size: .89rem; }
+    .breakdown th, .breakdown td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .breakdown th:last-child, .breakdown td:last-child { text-align: right; white-space: nowrap; }
+    .breakdown th { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; }
+    .breakdown .subtotal td { font-weight: 800; }
+    .breakdown .discount td { color: var(--coral); }
+    .formula-note { margin: 15px 0 0; padding: 12px; color: var(--muted); background: #f3f4ef; border-radius: 11px; font-size: .84rem; }
+    section.content { margin-top: 54px; }
+    .section-head { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 18px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .source-card { padding: 20px; background: rgba(255,253,247,.82); border: 1px solid var(--line); border-radius: 16px; }
+    .source-card .price { margin: 14px 0 4px; font-family: Georgia, serif; font-size: 1.75rem; }
+    .source-card p { margin: 0; color: var(--muted); }
+    .source-card a { display: inline-block; margin-top: 14px; font-weight: 800; }
+    .evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .evidence article { padding: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+    .evidence ul { margin: 14px 0 0; padding-left: 21px; }
+    .evidence li + li { margin-top: 6px; }
+    .formula-table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+    .formula-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+    .formula-table th, .formula-table td { padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .formula-table th { color: var(--muted); font-size: .79rem; text-transform: uppercase; letter-spacing: .06em; }
+    .formula-table tr:last-child td { border: 0; }
+    code { color: #1d564a; background: #edf2ee; padding: 2px 5px; border-radius: 5px; font: .86em/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .guide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: step; }
+    .step { padding: 20px; background: var(--forest); color: white; border-radius: 16px; counter-increment: step; }
+    .step::before { content: "0" counter(step); display: block; margin-bottom: 24px; color: var(--sun); font-size: .8rem; font-weight: 900; letter-spacing: .08em; }
+    .step p { margin: 7px 0 0; color: #c7d9d1; }
+    footer { margin-top: 54px; padding: 28px 0 40px; color: var(--muted); border-top: 1px solid var(--line); font-size: .88rem; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 10; transform: translate(-50%, 20px); padding: 11px 16px; opacity: 0; color: white; background: #18322c; border-radius: 999px; pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 900px) {
+      .hero-row, .calculator, .evidence { grid-template-columns: 1fr; }
+      .hero-note { min-height: 180px; }
+      .result-panel { position: static; }
+      .cards { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 20px, 1180px); }
+      .hero { padding-top: 22px; }
+      .grid, .grid.three, .cards, .guide { grid-template-columns: 1fr; }
+      .form-panel { padding: 18px; }
+      .panel-title, .section-head { display: block; }
+      .demo-stamp { margin-top: 10px; }
+      .actions { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: white; }
+      .hero, .tabs, .form-panel, section.content, footer, .actions, .notice { display: none !important; }
+      .shell { width: 100%; }
+      .calculator { display: block; }
+      .result-panel { position: static; border: 0; box-shadow: none; }
+      .result-top { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero shell">
+    <div class="hero-row">
+      <div>
+        <p class="eyebrow">Портфолио · финансовая автоматизация</p>
+        <h1>Калькулятор экономики тура</h1>
+        <p class="lead">Рассчитайте себестоимость, цену и маржу тура. Проверьте, как скидка изменит прибыль, прежде чем согласовывать цену с клиентом.</p>
+      </div>
+      <aside class="hero-note" aria-label="Ключевой принцип прототипа">
+        <strong>Маржа после скидки видна сразу.</strong>
+        <span>Себестоимость расписана по статьям: можно проверить, за счёт чего меняется результат.</span>
+      </aside>
+    </div>
+    <div class="notice"><b>Важно:</b><span>Маршруты и тарифы вымышлены. Это демонстрация расчёта, а не цены реального туроператора.</span></div>
+  </header>
+
+  <main class="shell">
+    <nav class="tabs" aria-label="Разделы страницы">
+      <a href="#calculator">Калькулятор</a>
+      <a href="#scenarios">Примеры маршрутов</a>
+      <a href="#formulas">Формулы</a>
+      <a href="#how-to">Как пользоваться</a>
+    </nav>
+
+    <section class="calculator" id="calculator" aria-labelledby="calc-heading">
+      <form class="panel form-panel" id="calcForm">
+        <div class="panel-title">
+          <div><h2 id="calc-heading">Параметры расчёта</h2><p>Измените значения — результат пересчитается сразу.</p></div>
+          <span class="demo-stamp">Вымышленные данные</span>
+        </div>
+
+        <fieldset>
+          <legend>Состав и программа</legend>
+          <div class="grid">
+            <label>Название расчёта<input id="tourName" type="text" value="Горный маршрут" maxlength="60"></label>
+            <label>Валюта клиента<select id="currency"><option value="RUB">RUB · ₽</option><option value="USD">USD · $</option></select></label>
+          </div>
+          <div class="grid three" style="margin-top:14px">
+            <label>Взрослые<input id="adults" type="number" min="1" max="24" step="1" value="2"></label>
+            <label>Дети<input id="children" type="number" min="0" max="12" step="1" value="1"></label>
+            <label>Дней по программе<input id="days" type="number" min="1" max="14" step="1" value="4"></label>
+            <label>Ночей<input id="nights" type="number" min="0" max="14" step="1" value="3"></label>
+            <label>Курс USD → RUB<div class="suffix"><input id="fx" type="number" min="1" max="300" step="0.01" value="94"><span>₽</span></div></label>
+            <label>Мест в одном джипе<input id="vehicleCapacity" type="number" min="1" max="8" step="1" value="6"></label>
+          </div>
+          <div class="checks">
+            <label class="check"><input id="includeFlight" type="checkbox" checked><span>Добавить внутренний перелёт<small>Демонстрационный тариф на каждого путешественника</small></span></label>
+            <label class="check"><input id="includeExcursion" type="checkbox"><span>Добавить экскурсию<small>Отдельный вымышленный тариф для взрослого и ребёнка</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Коммерческие условия</legend>
+          <div class="grid three">
+            <label>Резерв на риски<div class="suffix"><input id="reserve" type="number" min="0" max="30" step="0.5" value="5"><span>%</span></div></label>
+            <label>Целевая маржа<div class="suffix"><input id="margin" type="number" min="0" max="70" step="0.5" value="20"><span>%</span></div></label>
+            <label>Скидка клиенту<div class="suffix"><input id="discount" type="number" min="0" max="40" step="0.5" value="3"><span>%</span></div></label>
+          </div>
+        </fieldset>
+
+        <details>
+          <summary>Демонстрационные тарифы в USD</summary>
+          <div class="tariffs">
+            <p style="margin:0;color:var(--muted)">Это редактируемый справочник прототипа. Значения намеренно вымышлены.</p>
+            <div class="grid three">
+              <label>Джип / день<input id="vehicleRate" type="number" min="0" step="1" value="280"></label>
+              <label>Гид / день<input id="guideRate" type="number" min="0" step="1" value="65"></label>
+              <label>Трансферы / джип<input id="transferRate" type="number" min="0" step="1" value="180"></label>
+              <label>Лодж: взрослый / ночь<input id="lodgeAdult" type="number" min="0" step="1" value="95"></label>
+              <label>Лодж: ребёнок, доля<div class="suffix"><input id="lodgeChildPct" type="number" min="0" max="100" step="1" value="70"><span>%</span></div></label>
+              <label>Входные билеты: взрослый / день<input id="parkAdult" type="number" min="0" step="1" value="85"></label>
+              <label>Входные билеты: ребёнок / день<input id="parkChild" type="number" min="0" step="1" value="45"></label>
+              <label>Питание: взрослый / день<input id="mealAdult" type="number" min="0" step="1" value="35"></label>
+              <label>Питание: ребёнок / день<input id="mealChild" type="number" min="0" step="1" value="25"></label>
+              <label>Перелёт / человек<input id="flightRate" type="number" min="0" step="1" value="160"></label>
+              <label>Экскурсия: взрослый<input id="excAdult" type="number" min="0" step="1" value="120"></label>
+              <label>Экскурсия: ребёнок<input id="excChild" type="number" min="0" step="1" value="80"></label>
+            </div>
+          </div>
+        </details>
+      </form>
+
+      <aside class="panel result-panel" aria-live="polite">
+        <div class="result-top">
+          <div class="meta"><span id="resultName">Горный маршрут</span><span id="partyMeta">3 гостя · 4 дня</span></div>
+          <div class="big-price" id="finalPrice">484 619 ₽</div>
+          <div class="per-person"><span id="perPerson">161 540 ₽</span> на человека</div>
+          <div class="kpis">
+            <div class="kpi"><span>Себестоимость с резервом</span><strong id="costKpi">399 686 ₽</strong></div>
+            <div class="kpi"><span>Валовая прибыль</span><strong id="profitKpi">84 933 ₽</strong></div>
+            <div class="kpi"><span>Фактическая маржа</span><strong id="actualMarginKpi">17,5%</strong></div>
+            <div class="kpi"><span>Ресурс</span><strong id="resourceKpi">1 джип · 2 номера</strong></div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="actions">
+            <button class="primary" id="copyBtn" type="button">Копировать расчёт</button>
+            <button class="secondary" id="printBtn" type="button">Печать / PDF</button>
+            <button class="secondary" id="resetBtn" type="button" style="grid-column:1/-1">Вернуть пример</button>
+          </div>
+          <table class="breakdown" aria-label="Расшифровка расчёта">
+            <thead><tr><th>Статья</th><th id="amountHeader">Сумма, ₽</th></tr></thead>
+            <tbody id="breakdownBody"></tbody>
+          </table>
+          <p class="formula-note" id="marginWarning">Цена до скидки = себестоимость ÷ (1 − целевая маржа). Поэтому маржа 20% не равна наценке 20%.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="content" id="scenarios">
+      <div class="section-head"><div><p class="eyebrow">Учебные примеры</p><h2>Выберите маршрут</h2></div><p>Пример подставляет параметры группы и программы. Тарифы можно изменить отдельно.</p></div>
+      <div class="cards">
+        <article class="source-card"><h3>Горный маршрут</h3><div class="price">4 дня</div><p>Двое взрослых и ребёнок, 3 ночи, внутренний перелёт.</p><button class="secondary" data-tour="mountain" type="button">Рассчитать</button></article>
+        <article class="source-card"><h3>Озёрный уик-энд</h3><div class="price">2 дня</div><p>Двое взрослых, 1 ночь, без перелёта, с экскурсией.</p><button class="secondary" data-tour="lake" type="button">Рассчитать</button></article>
+        <article class="source-card"><h3>Побережье и старые города</h3><div class="price">7 дней</div><p>Четверо взрослых и двое детей, 6 ночей, перелёт и экскурсия.</p><button class="secondary" data-tour="coast" type="button">Рассчитать</button></article>
+      </div>
+    </section>
+
+    <section class="content" id="formulas">
+      <div class="section-head"><div><p class="eyebrow">Контроль расчёта</p><h2>Показатели и формулы</h2></div><p>Все формулы реализованы в JavaScript страницы и пересчитываются при любом изменении.</p></div>
+      <div class="formula-table-wrap">
+        <table class="formula-table">
+          <thead><tr><th>Показатель</th><th>Формула</th><th>Короткое объяснение</th></tr></thead>
+          <tbody>
+            <tr><td>Количество туристов</td><td><code>взрослые + дети</code></td><td>Используется для цены на человека и услуг с тарифом на гостя.</td></tr>
+            <tr><td>Количество джипов</td><td><code>ОКРУГЛВВЕРХ(туристы / вместимость)</code></td><td>Нельзя продать долю автомобиля, поэтому округление всегда вверх.</td></tr>
+            <tr><td>Количество номеров</td><td><code>ОКРУГЛВВЕРХ(туристы / 2)</code></td><td>Операционный ориентир для двухместного размещения; стоимость в демо считается по гостям.</td></tr>
+            <tr><td>Прямые затраты</td><td><code>транспорт + гид + проживание + билеты + питание + трансферы + опции</code></td><td>Сумма всех выбранных статей до резерва и маржи.</td></tr>
+            <tr><td>Резерв</td><td><code>прямые затраты × % резерва</code></td><td>Буфер на колебания и непредвиденные операционные расходы.</td></tr>
+            <tr><td>Себестоимость с резервом</td><td><code>прямые затраты + резерв</code></td><td>База для расчёта продажной цены.</td></tr>
+            <tr><td>Цена до скидки</td><td><code>себестоимость / (1 − целевая маржа)</code></td><td>Корректная формула маржи от выручки. Это не наценка на себестоимость.</td></tr>
+            <tr><td>Скидка</td><td><code>цена до скидки × % скидки</code></td><td>Уменьшает цену клиенту и фактическую прибыль.</td></tr>
+            <tr><td>Итог клиенту</td><td><code>цена до скидки − скидка</code></td><td>Коммерческая цена всей группы.</td></tr>
+            <tr><td>Валовая прибыль</td><td><code>итог клиенту − себестоимость с резервом</code></td><td>Остаток до общехозяйственных, налоговых и иных расходов, которых нет в демо-данных.</td></tr>
+            <tr><td>Фактическая маржа</td><td><code>валовая прибыль / итог клиенту</code></td><td>Реальная доля прибыли в цене после скидки.</td></tr>
+            <tr><td>Цена на человека</td><td><code>итог клиенту / туристы</code></td><td>Средний чек на одного гостя без разделения взрослых и детей.</td></tr>
+            <tr><td>Пересчёт в RUB</td><td><code>сумма в USD × курс</code></td><td>Курс вводится вручную; калькулятор не обращается к внешним источникам.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="content" id="how-to">
+      <div class="section-head"><div><p class="eyebrow">Сценарий демонстрации</p><h2>Как пользоваться калькулятором</h2></div></div>
+      <div class="guide">
+        <article class="step"><h3>Выберите маршрут</h3><p>Загрузите пример или заполните параметры своей группы.</p></article>
+        <article class="step"><h3>Измените один параметр</h3><p>Например, добавьте гостя или включите экскурсию: смета и маржа изменятся сразу.</p></article>
+        <article class="step"><h3>Проверьте итог и маржу</h3><p>Посмотрите расшифровку затрат, затем скопируйте расчёт или сохраните его в PDF.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="shell"><strong>Статус:</strong> демонстрационный проект на условных данных. Не является коммерческим предложением.</div></footer>
+  <div class="toast" id="toast" role="status">Расчёт скопирован</div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const form = $('calcForm');
+    const defaults = {};
+    [...form.querySelectorAll('input, select')].forEach(el => defaults[el.id] = el.type === 'checkbox' ? el.checked : el.value);
+    const n = (id) => Math.max(0, Number($(id).value) || 0);
+    const fmt0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+    const fmt1 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    let latest = null;
+
+    function calculate() {
+      const adults = Math.max(1, Math.round(n('adults')));
+      const children = Math.round(n('children'));
+      const people = adults + children;
+      const days = Math.max(1, Math.round(n('days')));
+      const nights = Math.round(n('nights'));
+      const capacity = Math.max(1, Math.round(n('vehicleCapacity')));
+      const vehicles = Math.ceil(people / capacity);
+      const rooms = Math.ceil(people / 2);
+      const fx = Math.max(.01, n('fx'));
+      const reservePct = Math.min(n('reserve'), 30) / 100;
+      const marginPct = Math.min(n('margin'), 70) / 100;
+      const discountPct = Math.min(n('discount'), 40) / 100;
+      const lines = [
+        ['Транспорт по маршруту', n('vehicleRate') * days * vehicles],
+        ['Работа гида', n('guideRate') * days * vehicles],
+        ['Проживание', (n('lodgeAdult') * adults + n('lodgeAdult') * n('lodgeChildPct') / 100 * children) * nights],
+        ['Входные билеты', (n('parkAdult') * adults + n('parkChild') * children) * days],
+        ['Питание и вода', (n('mealAdult') * adults + n('mealChild') * children) * days],
+        ['Трансферы', n('transferRate') * vehicles]
+      ];
+      if ($('includeFlight').checked) lines.push(['Внутренний перелёт', n('flightRate') * people]);
+      if ($('includeExcursion').checked) lines.push(['Дополнительная экскурсия', n('excAdult') * adults + n('excChild') * children]);
+      const direct = lines.reduce((sum, [, value]) => sum + value, 0);
+      const reserve = direct * reservePct;
+      const cost = direct + reserve;
+      const beforeDiscount = cost / (1 - marginPct);
+      const discount = beforeDiscount * discountPct;
+      const final = beforeDiscount - discount;
+      const profit = final - cost;
+      const actualMargin = final > 0 ? profit / final : 0;
+      const currency = $('currency').value;
+      const multiplier = currency === 'RUB' ? fx : 1;
+      const symbol = currency === 'RUB' ? '₽' : '$';
+      const money = (usd) => `${fmt0.format(usd * multiplier)} ${symbol}`;
+      const guestWord = (v) => (v % 10 === 1 && v % 100 !== 11) ? 'гость' : ([2,3,4].includes(v % 10) && ![12,13,14].includes(v % 100)) ? 'гостя' : 'гостей';
+      const dayWord = (v) => (v % 10 === 1 && v % 100 !== 11) ? 'день' : ([2,3,4].includes(v % 10) && ![12,13,14].includes(v % 100)) ? 'дня' : 'дней';
+      $('resultName').textContent = $('tourName').value.trim() || 'Расчёт тура';
+      $('partyMeta').textContent = `${people} ${guestWord(people)} · ${days} ${dayWord(days)}`;
+      $('finalPrice').textContent = money(final);
+      $('perPerson').textContent = money(final / people);
+      $('costKpi').textContent = money(cost);
+      $('profitKpi').textContent = money(profit);
+      $('actualMarginKpi').textContent = `${fmt1.format(actualMargin * 100)}%`;
+      $('resourceKpi').textContent = `${vehicles} ${vehicles === 1 ? 'джип' : 'джипа'} · ${rooms} ${rooms === 1 ? 'номер' : ([2,3,4].includes(rooms) ? 'номера' : 'номеров')}`;
+      $('amountHeader').textContent = `Сумма, ${symbol}`;
+      const rows = [...lines, ['Прямые затраты', direct, 'subtotal'], [`Резерв ${fmt1.format(reservePct * 100)}%`, reserve], ['Себестоимость с резервом', cost, 'subtotal'], [`Цена при марже ${fmt1.format(marginPct * 100)}%`, beforeDiscount], [`Скидка ${fmt1.format(discountPct * 100)}%`, -discount, 'discount'], ['Итог клиенту', final, 'subtotal']];
+      $('breakdownBody').innerHTML = rows.map(([label, value, cls = '']) => `<tr class="${cls}"><td>${label}</td><td>${value < 0 ? '−' : ''}${money(Math.abs(value))}</td></tr>`).join('');
+      $('marginWarning').textContent = actualMargin < 0
+        ? 'Внимание: скидка превышает заложенную прибыль — расчёт убыточен.'
+        : discountPct > 0
+          ? `После скидки фактическая маржа снизилась с ${fmt1.format(marginPct * 100)}% до ${fmt1.format(actualMargin * 100)}%.`
+          : 'Цена = себестоимость ÷ (1 − целевая маржа). Поэтому маржа 20% не равна наценке 20%.';
+      $('marginWarning').style.color = actualMargin < 0 ? 'var(--coral)' : 'var(--muted)';
+      latest = { name: $('resultName').textContent, people, days, currency, final: money(final), perPerson: money(final / people), cost: money(cost), profit: money(profit), actualMargin: `${fmt1.format(actualMargin * 100)}%`, vehicles, rooms };
+    }
+
+    const scenarios = {
+      mountain: { tourName: 'Горный маршрут', adults: 2, children: 1, days: 4, nights: 3, includeFlight: true, includeExcursion: false },
+      lake: { tourName: 'Озёрный уик-энд', adults: 2, children: 0, days: 2, nights: 1, includeFlight: false, includeExcursion: true },
+      coast: { tourName: 'Побережье и старые города', adults: 4, children: 2, days: 7, nights: 6, includeFlight: true, includeExcursion: true }
+    };
+    document.querySelectorAll('[data-tour]').forEach(button => {
+      button.addEventListener('click', () => {
+        Object.entries(scenarios[button.dataset.tour]).forEach(([id, value]) => {
+          const input = $(id);
+          if (input.type === 'checkbox') input.checked = value;
+          else input.value = value;
+        });
+        calculate();
+        $('tourName').focus();
+      });
+    });
+    form.addEventListener('input', calculate);
+    $('resetBtn').addEventListener('click', () => {
+      Object.entries(defaults).forEach(([id, value]) => { const el = $(id); if (el.type === 'checkbox') el.checked = value; else el.value = value; });
+      calculate();
+    });
+    $('printBtn').addEventListener('click', () => window.print());
+    $('copyBtn').addEventListener('click', async () => {
+      const text = `${latest.name}\n${latest.people} гостей, ${latest.days} дней\nИтог клиенту: ${latest.final}\nНа человека: ${latest.perPerson}\nСебестоимость с резервом: ${latest.cost}\nВаловая прибыль: ${latest.profit}\nФактическая маржа: ${latest.actualMargin}\nРесурс: ${latest.vehicles} джип(а), ${latest.rooms} номер(а)\n\nДЕМО: исходные тарифы вымышлены.`;
+      try { await navigator.clipboard.writeText(text); }
+      catch { const area = document.createElement('textarea'); area.value = text; document.body.append(area); area.select(); document.execCommand('copy'); area.remove(); }
+      $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 1800);
+    });
+    calculate();
+  </script>
+</body>
+</html>
