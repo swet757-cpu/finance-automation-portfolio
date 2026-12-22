@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Услуги и выручка салона — демонстрация</title>
+<style>
+:root{color-scheme:light;--ink:#142c3a;--muted:#465e6b;--teal:#08695f;--line:#d6e3e3;--paper:#fff;--wash:#eff5f4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:36px 24px}
+header{background:#12363d;color:white;padding:32px;border-radius:20px}
+.kicker{color:#a4e3d4;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.82rem}
+h1,h2,p{margin:0}h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.15;margin:8px 0 12px}
+h2{font-size:1.4rem;line-height:1.25}.sub{color:var(--muted);font-size:.92rem}header .sub{color:#d6e9e9}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.metric,.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px}
+.metric{padding:16px 18px}.metric strong{display:block;font-size:clamp(1.35rem,3vw,1.9rem);font-variant-numeric:tabular-nums}
+.metric span{display:block;color:var(--muted);font-size:.9rem}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button.metric{text-align:left;background:#e2f4ed;border-color:#abd7c9}
+button.metric .action{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+button:hover{filter:brightness(.97)}:focus-visible{outline:3px solid #097bce;outline-offset:3px}
+.panel{padding:20px;margin:16px 0}.section-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.switch{display:flex;flex-wrap:wrap;gap:6px}button.choice{border:1px solid var(--line);border-radius:9px;padding:6px 11px;background:white}
+button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.chart{width:100%;height:auto;display:block}svg text{fill:var(--muted);font:13px system-ui,sans-serif}
+#chart-summary{margin-top:6px}.controls{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0;align-items:end}.controls label{font-size:.87rem;color:var(--muted);display:grid;gap:3px}
+input,select{border:1px solid #aabfc0;background:white;border-radius:8px;padding:8px 10px;max-width:100%}
+#search{width:min(310px,75vw)}.table-wrap{overflow:auto;max-height:480px}
+table{width:100%;border-collapse:collapse}th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{position:sticky;top:0;background:#eaf3f1;color:#254953;font-size:.85rem;z-index:1}
+tbody tr:nth-child(even){background:#f7faf9}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot th,tfoot td{background:#e2f4ed;font-weight:700}summary{cursor:pointer;color:var(--teal);width:fit-content;margin-top:12px}
+details .table-wrap{margin-top:10px}footer{color:var(--muted);font-size:.88rem;padding:4px}
+dialog{color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(850px,94vw);padding:22px}
+dialog::backdrop{background:#10273388}dialog .sub{margin-bottom:12px}
+@media(max-width:650px){main{padding:15px 10px}header{padding:24px 18px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px 10px}.panel{padding:12px}.chart{min-height:175px}th,td{padding:7px 8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Демонстрационный отчёт · Вымышленные данные</p>
+  <h1>Услуги и выручка салона</h1>
+  <p class="sub">Результаты условного месяца по клиентам, процедурам и специалистам</p>
+</header>
+<section class="kpis" aria-label="Итоги месяца">
+  <div class="metric"><strong id="net"></strong><span>Выручка после скидок</span></div>
+  <div class="metric"><strong id="volume"></strong><span>Оказано услуг</span></div>
+  <div class="metric"><strong id="customers"></strong><span>Уникальные клиенты за месяц</span></div>
+  <button class="metric" id="show-discounts" aria-haspopup="dialog"><strong id="discount-total"></strong><span class="action">Посмотреть скидки</span></button>
+</section>
+<section class="panel" aria-labelledby="attendance-title">
+  <div class="section-head">
+    <div><h2 id="attendance-title">Посещаемость по дням</h2><p class="sub">Каждый клиент учитывается один раз за день.</p></div>
+    <div class="switch" id="chart-modes" role="group" aria-label="Показатель графика">
+      <button class="choice" data-metric="1" aria-pressed="true">Клиенты</button>
+      <button class="choice" data-metric="2" aria-pressed="false">Услуги</button>
+    </div>
+  </div>
+  <svg id="chart" class="chart" viewBox="0 0 900 255" role="img" aria-labelledby="chart-label"></svg>
+  <p class="sub" id="chart-summary" aria-live="polite"></p>
+  <details><summary>Данные по дням</summary><div class="table-wrap" id="daily-table"></div></details>
+</section>
+<section class="panel" aria-labelledby="reports-title">
+  <div class="section-head">
+    <h2 id="reports-title">Отчёты за август</h2>
+    <div class="switch" id="report-modes" role="group" aria-label="Разрез отчёта">
+      <button class="choice" data-report="clients" aria-pressed="true">По клиентам</button>
+      <button class="choice" data-report="services" aria-pressed="false">По услугам</button>
+      <button class="choice" data-report="specialists" aria-pressed="false">По специалистам</button>
+    </div>
+  </div>
+  <div class="controls">
+    <label>Поиск<input type="search" id="search" placeholder="По названию или номеру"></label>
+    <label>Сортировка<select id="sort"></select></label>
+    <p id="matches" class="sub" aria-live="polite"></p>
+  </div>
+  <div class="table-wrap" id="report-table" tabindex="0" aria-label="Таблица выбранного отчёта"></div>
+</section>
+<footer>Демонстрационная версия портфолио Светланы Волчковой. Все суммы, посещения и записи сгенерированы для показа функций. Рабочие данные и персональные сведения не используются. <a href="../?v=21#salon-dashboard">Вернуться в портфолио</a>.</footer>
+</main>
+<dialog id="discounts" aria-labelledby="discounts-title">
+  <div class="section-head"><h2 id="discounts-title">Расшифровка скидок</h2><form method="dialog"><button class="choice">Закрыть</button></form></div>
+  <p class="sub">В учебном примере скидка 20% применяется с 10 по 16 августа включительно к услугам парикмахерского направления.</p>
+  <div class="table-wrap" id="discount-table" tabindex="0" aria-label="Услуги со скидкой"></div>
+</dialog>
+<script type="application/json" id="source-data">{"clients":[["Клиент 1",30,76080],["Клиент 2",31,58640],["Клиент 3",26,49820],["Клиент 4",28,99240],["Клиент 5",27,58080],["Клиент 6",31,57960],["Клиент 7",35,64860],["Клиент 8",26,99720],["Клиент 9",33,96360],["Клиент 10",24,45700],["Клиент 11",34,66480],["Клиент 12",34,132180],["Клиент 13",22,51780],["Клиент 14",33,60320],["Клиент 15",29,51920],["Клиент 16",21,73000],["Клиент 17",31,82740],["Клиент 18",17,30340],["Клиент 19",30,56560],["Клиент 20",29,96500],["Клиент 21",29,67440],["Клиент 22",26,49440],["Клиент 23",33,64840],["Клиент 24",23,91120],["Клиент 25",18,47160],["Клиент 26",28,54900],["Клиент 27",22,42820],["Клиент 28",26,97740]],"services":[["Женская стрижка",57,99360],["Мужская стрижка",69,84500],["Окрашивание волос",53,275400],["Уход за волосами",49,97440],["Укладка",72,117640],["Маникюр",62,117800],["Педикюр",61,158600],["Покрытие гель-лаком",70,84000],["Массаж спины",61,140300],["Массаж лица",78,195000],["Уход за лицом",73,255500],["Чистка лица",71,298200]],"specialists":[["Специалист 1",118],["Специалист 2",182],["Специалист 3",132],["Специалист 4",61],["Специалист 5",149],["Специалист 6",134]],"days":[[1,12,13],[2,22,36],[3,17,23],[4,21,33],[5,20,33],[6,18,21],[7,17,21],[8,14,14],[9,24,34],[10,14,19],[11,20,37],[12,16,21],[13,18,25],[14,18,29],[15,11,12],[16,21,32],[17,17,27],[18,18,25],[19,20,25],[20,18,25],[21,16,25],[22,11,12],[23,17,24],[24,15,27],[25,14,21],[26,20,29],[27,16,21],[28,21,33],[29,11,13],[30,23,37],[31,17,29]],"discounts":[[234,10,"Женская стрижка",1800,360,1440],[237,10,"Уход за волосами",2100,420,1680],[238,10,"Женская стрижка",1800,360,1440],[239,10,"Мужская стрижка",1300,260,1040],[244,10,"Окрашивание волос",5400,1080,4320],[246,10,"Укладка",1700,340,1360],[248,11,"Мужская стрижка",1300,260,1040],[251,11,"Укладка",1700,340,1360],[252,11,"Мужская стрижка",1300,260,1040],[255,11,"Укладка",1700,340,1360],[256,11,"Мужская стрижка",1300,260,1040],[257,11,"Окрашивание волос",5400,1080,4320],[258,11,"Уход за волосами",2100,420,1680],[267,11,"Укладка",1700,340,1360],[269,11,"Окрашивание волос",5400,1080,4320],[270,11,"Уход за волосами",2100,420,1680],[272,11,"Мужская стрижка",1300,260,1040],[275,11,"Женская стрижка",1800,360,1440],[279,11,"Укладка",1700,340,1360],[281,11,"Окрашивание волос",5400,1080,4320],[282,11,"Уход за волосами",2100,420,1680],[286,12,"Окрашивание волос",5400,1080,4320],[287,12,"Уход за волосами",2100,420,1680],[288,12,"Женская стрижка",1800,360,1440],[289,12,"Мужская стрижка",1300,260,1040],[291,12,"Уход за волосами",2100,420,1680],[293,12,"Мужская стрижка",1300,260,1040],[294,12,"Окрашивание волос",5400,1080,4320],[295,12,"Уход за волосами",2100,420,1680],[297,12,"Мужская стрижка",1300,260,1040],[300,12,"Укладка",1700,340,1360],[303,12,"Уход за волосами",2100,420,1680],[304,12,"Женская стрижка",1800,360,1440],[305,12,"Мужская стрижка",1300,260,1040],[307,13,"Окрашивание волос",5400,1080,4320],[309,13,"Женская стрижка",1800,360,1440],[310,13,"Мужская стрижка",1300,260,1040],[311,13,"Окрашивание волос",5400,1080,4320],[313,13,"Женская стрижка",1800,360,1440],[318,13,"Мужская стрижка",1300,260,1040],[321,13,"Укладка",1700,340,1360],[325,13,"Укладка",1700,340,1360],[326,13,"Мужская стрижка",1300,260,1040],[329,13,"Укладка",1700,340,1360],[331,14,"Мужская стрижка",1300,260,1040],[333,14,"Уход за волосами",2100,420,1680],[334,14,"Укладка",1700,340,1360],[342,14,"Укладка",1700,340,1360],[343,14,"Мужская стрижка",1300,260,1040],[345,14,"Уход за волосами",2100,420,1680],[347,14,"Мужская стрижка",1300,260,1040],[349,14,"Уход за волосами",2100,420,1680],[351,14,"Мужская стрижка",1300,260,1040],[352,14,"Окрашивание волос",5400,1080,4320],[357,14,"Уход за волосами",2100,420,1680],[358,14,"Женская стрижка",1800,360,1440],[359,14,"Мужская стрижка",1300,260,1040],[368,15,"Мужская стрижка",1300,260,1040],[377,16,"Мужская стрижка",1300,260,1040],[380,16,"Укладка",1700,340,1360],[388,16,"Женская стрижка",1800,360,1440],[389,16,"Мужская стрижка",1300,260,1040],[392,16,"Укладка",1700,340,1360],[394,16,"Окрашивание волос",5400,1080,4320],[396,16,"Укладка",1700,340,1360],[399,16,"Уход за волосами",2100,420,1680]]}</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('source-data').textContent);
+const get = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
+const fmt = value => nf.format(value);
+const rub = value => fmt(value) + '\u00a0₽';
+const dayLabel = day => String(day).padStart(2,'0') + '.08';
+const sum = (rows, index) => rows.reduce((total, row) => total + row[index], 0);
+const element = (tag, text) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+function table(container, headers, rows, numeric, total) {
+  const node = element('table');
+  function addRow(section, values, header) {
+    const row = section.insertRow();
+    values.forEach((value, index) => {
+      const cell = element(header ? 'th' : 'td', value);
+      if (header) cell.scope = 'col';
+      if (numeric.includes(index)) cell.className = 'num';
+      row.append(cell);
+    });
+  }
+  addRow(node.createTHead(), headers, true);
+  const body = node.createTBody();
+  rows.forEach(row => addRow(body, row, false));
+  if (!rows.length) {
+    const empty = body.insertRow().insertCell();
+    empty.colSpan = headers.length;
+    empty.textContent = 'По вашему запросу ничего не найдено.';
+  }
+  if (total) addRow(node.createTFoot(), total, false);
+  container.replaceChildren(node);
+}
+get('net').textContent = rub(sum(data.services, 2));
+get('volume').textContent = fmt(sum(data.services, 1));
+get('customers').textContent = fmt(data.clients.length);
+get('discount-total').textContent = rub(sum(data.discounts, 4));
+get('show-discounts').addEventListener('click', () => get('discounts').showModal());
+table(get('discount-table'), ['Строка', 'Дата', 'Услуга', 'По прайсу', 'Скидка', 'После скидки'],
+  data.discounts.map(([row, day, service, price, discount, net]) => [row, dayLabel(day), service, rub(price), rub(discount), rub(net)]),
+  [3, 4, 5], ['Итого', '', '', ...[3, 4, 5].map(i => rub(sum(data.discounts, i)))]);
+table(get('daily-table'), ['Дата', 'Клиенты за день', 'Услуги, шт.'],
+  data.days.map(([day, clients, services]) => [dayLabel(day), fmt(clients), fmt(services)]), [1, 2]);
+
+const groups = {clients:'Клиент', services:'Услуга', specialists:'Специалист'};
+const collator = new Intl.Collator('ru', {numeric:true});
+let group = 'clients';
+function renderReport() {
+  const original = data[group];
+  const hasMoney = group !== 'specialists';
+  const query = get('search').value.trim().toLocaleLowerCase('ru');
+  const mode = get('sort').value;
+  const rows = original.filter(row => row[0].toLocaleLowerCase('ru').includes(query));
+  rows.sort((a,b) => {
+    if (mode === 'count' && b[1] !== a[1]) return b[1] - a[1];
+    if (mode === 'money' && b[2] !== a[2]) return b[2] - a[2];
+    return collator.compare(a[0], b[0]);
+  });
+  const headers = [groups[group], 'Услуги, шт.'];
+  const total = [query ? 'Итого по поиску' : 'Итого', fmt(sum(rows, 1))];
+  if (hasMoney) {
+    headers.push(group === 'clients' ? 'Сумма услуг' : 'Выручка');
+    total.push(rub(sum(rows, 2)));
+  }
+  table(get('report-table'), headers, rows.map(row => [row[0], fmt(row[1]), ...row.slice(2).map(rub)]),
+    [1, 2], rows.length ? total : undefined);
+  get('matches').textContent = 'Показано ' + fmt(rows.length) + ' из ' + fmt(original.length);
+}
+function updateSort() {
+  const previous = get('sort').value;
+  const options = [['name','По названию или номеру'], ['count','По убыванию количества услуг']];
+  if (group !== 'specialists') options.push(['money','По убыванию выручки']);
+  get('sort').replaceChildren(...options.map(([value,label]) => {
+    const option = element('option', label);
+    option.value = value;
+    return option;
+  }));
+  get('sort').value = options.some(([value]) => value === previous) ? previous : 'name';
+}
+function selection(container, button) {
+  container.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+}
+get('report-modes').addEventListener('click', event => {
+  const button = event.target.closest('button[data-report]');
+  if (!button || button.dataset.report === group) return;
+  group = button.dataset.report;
+  selection(get('report-modes'), button);
+  get('search').value = '';
+  updateSort();
+  renderReport();
+});
+get('search').addEventListener('input', renderReport);
+get('sort').addEventListener('change', renderReport);
+updateSort();
+renderReport();
+
+function renderChart(index) {
+  const chart = get('chart');
+  chart.replaceChildren();
+  const svg = (tag, attributes, label, parent = chart) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attributes).forEach(([key,value]) => node.setAttribute(key, value));
+    if (label !== undefined) node.textContent = label;
+    parent.append(node);
+    return node;
+  };
+  const label = index === 1 ? 'Клиенты' : 'Услуги';
+  const maximum = Math.max(...data.days.map(row => row[index]));
+  const limit = Math.ceil(maximum / 10) * 10;
+  const peak = data.days.filter(row => row[index] === maximum).map(row => dayLabel(row[0])).join(', ');
+  const summary = 'Максимум за день — ' + fmt(maximum) + ' (' + peak + ').';
+  svg('title', {id:'chart-label'}, label + ' по дням. ' + summary);
+  const x = day => 44 + (day - 1) * 27.7;
+  const y = value => 219 - value * 193 / limit;
+  for (let tick = 0; tick <= limit; tick += 10) {
+    svg('line', {x1:44,x2:875,y1:y(tick),y2:y(tick),stroke:'#d6e3e3'});
+    svg('text', {x:35,y:y(tick)+4,'text-anchor':'end'}, fmt(tick));
+  }
+  [1, 5, 10, 15, 20, 25, 31].forEach(day =>
+    svg('text', {x:x(day),y:246,'text-anchor':'middle'}, dayLabel(day)));
+  const color = index === 1 ? '#08695f' : '#36589c';
+  const points = data.days.map(row => x(row[0])+','+y(row[index]));
+  svg('polygon', {points:[x(1)+',219',...points,x(31)+',219'].join(' '),fill:color,opacity:.09});
+  svg('polyline', {points:points.join(' '),fill:'none',stroke:color,'stroke-width':3,'stroke-linejoin':'round'});
+  for (const row of data.days) {
+    const dot = svg('circle', {cx:x(row[0]),cy:y(row[index]),r:row[index] === maximum ? 5 : 3,fill:color});
+    svg('title', {}, dayLabel(row[0])+' — '+fmt(row[index]), dot);
+  }
+  get('chart-summary').textContent = label + '. ' + summary;
+}
+get('chart-modes').addEventListener('click', event => {
+  const button = event.target.closest('button[data-metric]');
+  if (!button) return;
+  selection(get('chart-modes'), button);
+  renderChart(Number(button.dataset.metric));
+});
+renderChart(1);
+</script>
+</body>
+</html>
